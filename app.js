@@ -274,6 +274,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
   const isMastered = k => mode === 'flash' ? !!(progress.flash[k] && progress.flash[k].mastered) : level(k) >= 3;
   const GROUPS = [
     {id:'basics', name:'Basics', cats:['greetings','phrases','colors','days','months','time']},
+    {id:'dnd', name:'D&D', cats:['dnd']},
     {id:'numbers', name:'Numbers', cats:['numbers2','numbers']},
     {id:'clothes', name:'Clothes', cats:['clothing']},
     {id:'pictures', name:'Photos', cats:['iylt','natscene']},
