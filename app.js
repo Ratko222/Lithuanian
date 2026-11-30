@@ -1015,8 +1015,12 @@ async function startApp(CATS, GRAMMAR, FORMS){
       const url = URL.createObjectURL(new Blob([data], {type:'application/json'})), a = document.createElement('a');
       a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      backupMessage('Downloading ' + filename + '. If nothing happens, use \u201cShow backup text\u201d and copy it instead.');
-    }catch(e){ backupMessage('Your browser blocked the download. Use \u201cShow backup text\u201d and copy it instead.'); }
+      backupMessage('Downloading ' + filename + '. If nothing downloads (some app previews block it), the backup text is in the box below: copy it and paste it into a note or message.');
+    }catch(e){ backupMessage('Your browser blocked the download. The backup text is in the box below: copy it and paste it into a note or message.'); }
+    // Always leave a copyable version in the box, for viewers that silently block downloads.
+    const box = $('#bk');
+    if(box){ box.value = JSON.stringify({app:'lietuviu-kalba', version:1, profile, progress:progress, exam:EXAM.exportData()}); }
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(box ? box.value : data); }catch(e){}
   }
 
   document.addEventListener('mousedown', e => { if(e.target.closest('.dia button')) e.preventDefault(); });
