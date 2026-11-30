@@ -488,7 +488,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
       : `<button type="button" class="linkbtn" data-act="resetask">Reset ${label} progress</button>`;
     $('#backup').innerHTML = backupOpen
       ? `<div class="bkpanel"><div class="sub2">Save your progress as a file you can keep or send. Anyone can load it into their own copy of the app, with or without an account.</div>
-          <div class="rrow"><button type="button" class="btn amber" data-act="bkdl">Download progress file</button><button type="button" class="btn green" data-act="bkpick">Load progress file</button></div>
+          <div class="rrow"><button type="button" class="btn amber" data-act="bkdl">Download progress file</button><button type="button" class="btn amber" data-act="bkcopy">Copy backup</button><button type="button" class="btn green" data-act="bkpick">Load progress file</button></div>
           ${pendingBackup ? `<div class="rrow warnrow"><span><b>Replace your current progress?</b><br>Now: ${esc(progressSummary(progress))}.<br>From the file: ${esc(progressSummary(pendingBackup))}.</span><button type="button" class="btn red" data-act="bkapply">Replace</button><button type="button" class="btn green" data-act="bkcancel">Cancel</button></div>` : ''}
           <input type="file" id="bkfile" accept=".json,application/json,text/plain" hidden>
           <textarea id="bk" aria-label="Progress backup text" spellcheck="false" placeholder="Backup text appears here. You can also paste a backup here."></textarea>
@@ -1098,6 +1098,15 @@ async function startApp(CATS, GRAMMAR, FORMS){
     'bkapply': (v, t) => { confirmBackup(); },
     'bkcancel': (v, t) => { pendingBackup = null; pendingExam = null; renderChrome(); backupMessage('Nothing was changed.'); },
     'bkdl': (v, t) => { exportProgress(); },
+    'bkcopy': async () => {
+      const box = $('#bk'); if(!box) return;
+      box.value = JSON.stringify({app:'lietuviu-kalba', version:1, profile:user || 'guest', progress:progress, exam:EXAM.exportData()});
+      let ok = false;
+      try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(box.value); ok = true; } }catch(e){}
+      if(!ok){ try{ box.focus(); box.select(); box.setSelectionRange(0, box.value.length); ok = document.execCommand('copy'); }catch(e){} }
+      if(ok) backupMessage('Copied. Paste it into a note or message to yourself. To restore, paste it into this box and tap \u201cRestore from text\u201d.');
+      else{ box.focus(); box.select(); backupMessage('Couldn\u2019t copy automatically. The text is selected in the box below: press and hold it, then tap Copy.'); }
+    },
     'bkpick': (v, t) => { const f = $('#bkfile'); if(f) f.click(); },
     'logout': (v, t) => { logout(); },
     'exit': (v, t) => { $('#app').hidden = true; $('#auth').hidden = false; stopTimer(); setAuthMode('login'); },
