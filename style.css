@@ -341,3 +341,23 @@ body.has-install{padding-bottom:120px}
 
 .updatebar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:80;display:flex;gap:10px;align-items:center;width:min(520px,calc(100% - 24px));padding:10px 14px;border:1px solid var(--forest);border-radius:14px;background:var(--raised);box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:14px}
 .updatebar span{flex:1 1 auto}
+
+.lvlbadge{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--forest);color:var(--forest);font:700 12px/1.4 var(--sans);letter-spacing:.03em}
+.lvlbadge.fin{background:var(--forest);color:var(--raised)}
+.lvlrow{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:7px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--soft);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.lvlrow .lvlpill{font-weight:700;color:var(--forest)}
+.lvlrow .lvltxt b{color:var(--ink);font-variant-numeric:tabular-nums}
+.lvlrow .lvlsub{white-space:nowrap;font-variant-numeric:tabular-nums}
+.lvlrow .car{margin-left:auto}
+.lvlrow.fin{border-color:var(--forest)}
+.lvlrow.fin .lvltxt{color:var(--forest);font-weight:700}
+.lvlbar{flex:1 1 90px;min-width:50px;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.lvlbar i{display:block;height:100%;background:var(--forest);transition:width .4s}
+.lvlbar.sm{flex:1 1 80px;height:6px}
+.lvlpanel{margin:-4px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--raised)}
+.lvlpart{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:13px}
+.lvlpart>span:first-child{flex:0 0 112px}
+.lvlpart b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}
+.lvlmsg{margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}
+.lvlmsg.ok{color:var(--forest)}
+@media (max-width:520px){.lvlrow{margin:0 0 8px;padding:6px 10px;gap:8px}.lvlrow .lvlsub{display:none}}

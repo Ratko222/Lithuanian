@@ -103,7 +103,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
   const savePrefs = () => store.set('lt_prefs', JSON.stringify(prefs));
   const applyTheme = () => { if(prefs.theme === 'light' || prefs.theme === 'dark') document.documentElement.dataset.theme = prefs.theme; else delete document.documentElement.dataset.theme; };
   applyTheme();
-  let weekOpen = false;
+  let weekOpen = false, levelOpen = false;
   function weekPanel(){
     const days = [];
     for(let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); days.push({k, n: progress.hist[k] || 0, label: d.toLocaleDateString('en', {weekday:'short'})}); }
@@ -114,7 +114,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
   }
 
   let user = null, authMode = 'login', pendingExam = null;
-  const blank = () => ({flash:{}, sent:{}, full:{}, listen:{}, gram:{}, match:{}, scramble:{}, kseen:{}, miss:{}, srs:{}, hist:{}, daily:{date:'', count:0}, streak:{n:0, last:''}, goal:20, updatedAt:0});
+  const blank = () => ({flash:{}, sent:{}, full:{}, listen:{}, gram:{}, match:{}, scramble:{}, kseen:{}, miss:{}, srs:{}, hist:{}, daily:{date:'', count:0}, streak:{n:0, last:''}, goal:20, levels:{}, updatedAt:0});
   let progress = blank();
   const progKey = () => 'lt_prog_' + (user || 'guest');
   const isDateString = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -129,6 +129,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
     out.daily = {date: isDateString(day.date) ? day.date : '', count: boundedInt(day.count, 0, 100000, 0)};
     const streak = plainObject(src.streak);
     out.streak = {n: boundedInt(streak.n, 0, 100000, 0), last: isDateString(streak.last) ? streak.last : ''};
+    for(const [k, v] of Object.entries(plainObject(src.levels))) if(/^A[12]\.\d$/.test(k) && isDateString(v)) out.levels[k] = v;
     out.updatedAt = (typeof src.updatedAt === 'number' && Number.isFinite(src.updatedAt)) ? src.updatedAt : 0;
     for(const [k, v] of Object.entries(plainObject(src.flash))){
       if(!KEY_PATTERN.test(k)) continue;
@@ -246,7 +247,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
     user = key; EXAM.reset();
     if(key) store.set('lt_remember', key);
     $('#auth').hidden = true; $('#app').hidden = false;
-    loadProg(); pendingBackup = null; pendingExam = null; backupOpen = false; weekOpen = false; resetAsk = false; guestOffer = null; restartAsk = false;
+    loadProg(); pendingBackup = null; pendingExam = null; backupOpen = false; weekOpen = false; levelOpen = false; resetAsk = false; guestOffer = null; restartAsk = false;
     if(key){
       let g = null;
       try{ g = fixProg(JSON.parse(store.get('lt_prog_guest') || 'null')); }catch(e){}
@@ -256,7 +257,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
     rebuild(); render();
   }
   function logout(){
-    store.del('lt_remember'); user = null; EXAM.reset(); stopTimer(); resetAsk = false; backupOpen = false; pendingBackup = null; pendingExam = null; weekOpen = false;
+    store.del('lt_remember'); user = null; EXAM.reset(); stopTimer(); resetAsk = false; backupOpen = false; pendingBackup = null; pendingExam = null; weekOpen = false; levelOpen = false;
     $('#app').hidden = true; $('#auth').hidden = false;
     $('#au-pass').value = ''; setAuthMode('login');
   }
@@ -437,7 +438,39 @@ async function startApp(CATS, GRAMMAR, FORMS){
     $('#stat-n').textContent = n; $('#stat-c').textContent = c; $('#barfill').style.width = pct + '%';
     const d = today(), cnt0 = progress.daily.date === d ? progress.daily.count : 0, met = cnt0 >= progress.goal, st = streakNow();
     $('#goal').innerHTML = `<span>Today <b>${cnt0}</b>/${esc(String(progress.goal))}</span><span class="gbar ${met?'met':''}" role="progressbar" aria-valuemin="0" aria-valuemax="${progress.goal}" aria-valuenow="${Math.min(cnt0, progress.goal)}"><i style="width:${Math.min(100, cnt0 / progress.goal * 100)}%"></i></span>${st ? `<span><b>${st}</b>-day streak</span>` : ''}<button type="button" class="linkbtn" data-act="goal">Edit goal</button>`;
+    renderLevel();
     renderFooter();
+  }
+  const LEVEL = 'A1.1', NEXT_LEVEL = 'A1.2';
+  function levelStats(){
+    const parts = [
+      {name:'Words', done: WORDS.filter(w => progress.flash[w.key] && progress.flash[w.key].mastered).length, total: WORDS.length},
+      {name:'Build sentences', done: SENTS.filter(x => (progress.sent[x.key] || 0) >= 3).length, total: SENTS.length},
+      {name:'Full sentences', done: FULL.filter(x => (progress.full[x.key] || 0) >= 3).length, total: FULL.length},
+      {name:'Grammar', done: GR.filter(x => (progress.gram[x.key] || 0) >= 3).length, total: GR.length}
+    ];
+    const done = parts.reduce((a, p) => a + p.done, 0), total = parts.reduce((a, p) => a + p.total, 0);
+    return {parts, done, total, complete: total > 0 && done >= total};
+  }
+  function renderLevel(){
+    const el = $('#level'); if(!el) return;
+    const st = levelStats();
+    let fresh = false;
+    if(st.complete && !progress.levels[LEVEL]){ progress.levels[LEVEL] = today(); save(); levelOpen = true; fresh = true; }
+    const finished = progress.levels[LEVEL];
+    const pct = st.total ? (st.complete ? 100 : Math.min(99, Math.floor(st.done / st.total * 100))) : 0;
+    const left = st.total - st.done;
+    const sub = finished ? '' : `<span class="lvlsub">${st.done.toLocaleString('en')} / ${st.total.toLocaleString('en')} learnt</span>`;
+    let html = `<button type="button" class="lvlrow ${finished ? 'fin' : ''}" data-act="level" aria-expanded="${levelOpen}"><span class="lvlpill">${LEVEL}</span><span class="lvlbar" role="progressbar" aria-label="${LEVEL} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${finished ? 100 : pct}"><i style="width:${finished ? 100 : pct}%"></i></span><span class="lvltxt">${finished ? `${LEVEL} complete ✓` : `<b>${pct}%</b>`}</span>${sub}<span class="car" aria-hidden="true">${levelOpen ? '▴' : '▾'}</span></button>`;
+    if(levelOpen){
+      const rows = st.parts.map(p => { const q = p.total ? Math.round(p.done / p.total * 100) : 0; return `<div class="lvlpart"><span>${p.name}</span><span class="lvlbar sm"><i style="width:${q}%"></i></span><b>${p.done.toLocaleString('en')} / ${p.total.toLocaleString('en')}</b></div>`; }).join('');
+      const msg = finished
+        ? `<p class="lvlmsg ok"><b>${fresh ? 'Congratulations! ' : ''}You finished ${LEVEL} Lithuanian.</b> Completed on ${esc(finished)}.${left > 0 ? ` ${left} item${left === 1 ? ' is' : 's are'} not learnt right now (new or forgotten), so keep practising.` : ''} ${NEXT_LEVEL} is coming next.</p>`
+        : `<p class="lvlmsg">Everything in this app is ${LEVEL}. Learn every word, sentence and grammar question to finish the level. <b>${left.toLocaleString('en')}</b> left. A word counts as learnt when you have typed it correctly several times; a sentence or question after three correct answers.</p>`;
+      html += `<div class="lvlpanel">${rows}${msg}</div>`;
+    }
+    el.innerHTML = html;
+    const b = $('#lvlbadge'); if(b) b.classList.toggle('fin', !!finished);
   }
   function renderFooter(){
     renderOffer();
@@ -1007,6 +1040,7 @@ async function startApp(CATS, GRAMMAR, FORMS){
     'grp': (v, t) => { if(v === 'all') topicOpen = false; groupId = v; catId = 'all'; searchQ = ''; $('#search').value = ''; rebuild(); render(); },
     'cat': (v, t) => { topicOpen = false; catId = v; searchQ = ''; $('#search').value = ''; rebuild(); render(); },
     'week': () => { weekOpen = !weekOpen; renderChrome(); },
+    'level': () => { levelOpen = !levelOpen; renderChrome(); },
     'stat': (v, t) => { topicOpen = false; statusF = (statusF === v ? '' : v); searchQ = ''; $('#search').value = ''; rebuild(); render(); },
     'flip': (v, t) => { if(!activeTask) return; const first = !activeTask.seen; activeTask.flipped = !activeTask.flipped; activeTask.seen = true; $('#flip').classList.toggle('flipped', activeTask.flipped); $('#acts').classList.add('show'); if(first && activeTask.flipped && prefs.auto && activeTask.dir === 'en') speak(wordsByKey[activeTask.key].lt); },
     'know': (v, t) => { recordRecognition(true); },
