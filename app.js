@@ -1,4 +1,7 @@
 async function startApp(CATS, GRAMMAR, FORMS){
+  // Categories listed here stay in data.json (and in saved progress) but are not shown. To bring one back, remove its id here and add its group to GROUPS.
+  const HIDDEN_CATS = ['dnd'];
+  CATS = CATS.filter(c => !HIDDEN_CATS.includes(c.id));
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const memoryStore = {};
@@ -274,7 +277,6 @@ async function startApp(CATS, GRAMMAR, FORMS){
   const isMastered = k => mode === 'flash' ? !!(progress.flash[k] && progress.flash[k].mastered) : level(k) >= 3;
   const GROUPS = [
     {id:'basics', name:'Basics', cats:['greetings','phrases','colors','days','months','time']},
-    {id:'dnd', name:'D&D', cats:['dnd']},
     {id:'numbers', name:'Numbers', cats:['numbers2','numbers']},
     {id:'clothes', name:'Clothes', cats:['clothing']},
     {id:'pictures', name:'Photos', cats:['iylt','natscene']},
